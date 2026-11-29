@@ -363,30 +363,14 @@ app.get('/index.html', (req, res) => {
 app.get('/', (req, res, next) => {
   fs.readFile(path.join(__dirname, 'index.html'), 'utf8', (error, html) => {
     if (error) return next(error);
-    if (!html.includes('id="page-labourers"') || !html.includes('</head>')
-      || !html.includes('<body>') || !html.includes('</body>')) {
-      return next(new Error('Could not inject account startup into the existing app page.'));
+    if (!html.includes('id="page-labourers"') || !html.includes('id="account-gate"')
+      || !html.includes('auth-gate-pending') || !html.includes('</body>')) {
+      return next(new Error('The app page is missing its account startup markup.'));
     }
-    const style = `
-      <style>
-        body.auth-gate-active .shell{display:none}
-        #account-gate{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:#f4f4ed;color:#202b21;font:14px 'DM Sans',sans-serif;z-index:20}
-        #account-gate[hidden]{display:none}
-        .account-card{width:min(430px,100%);padding:28px;background:#fffefa;border:1px solid #e8e9df;border-radius:16px;box-shadow:0 12px 40px #22311c12}
-        .account-card h1{margin:0 0 7px;font:700 25px Manrope,sans-serif}
-        .account-card p{margin:0 0 20px;color:#7b8478;font-size:13px;line-height:1.55}
-        .account-card form{display:grid;gap:12px}
-        .account-card label{display:grid;gap:6px;color:#626c60;font-size:12px;font-weight:700}
-        .account-card input{width:100%;padding:12px}
-        .account-card .btn{width:100%;margin-top:5px}
-        .account-error{min-height:18px;color:#a33e32;font-size:12px}
-        .account-switch{margin-top:17px!important;text-align:center}
-        .account-switch button{border:0;background:none;color:#315f3c;font:700 12px 'DM Sans';cursor:pointer}
-        .account-farm{font-size:12px!important;font-weight:700;color:#315f3c!important}
-      </style>`;
-    html = html.replace('</head>', `${style}</head>`);
-    html = html.replace('<body>', '<body class="auth-gate-active"><div id="account-gate" aria-live="polite">Connecting to Apni Kheti…</div>');
-    html = html.replace('</body>', '<script defer src="/auth-client.js"></script></body>');
+    html = html.replace('<body class="auth-gate-pending">', '<body class="auth-gate-active">');
+    if (!html.includes('<script defer src="auth-client.js"></script>')) {
+      html = html.replace('</body>', '<script defer src="auth-client.js"></script></body>');
+    }
     return res.type('html').send(html);
   });
 });

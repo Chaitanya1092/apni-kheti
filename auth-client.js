@@ -6,11 +6,21 @@
   let account = null;
   let revision = 0;
   let saveQueue = Promise.resolve();
+  let saveVersion = 0;
+  let savedVersion = 0;
   let saveBlocked = false;
+  let syncInProgress = false;
+  let syncInterval = null;
   let mode = 'login';
 
+  function setGate(active) {
+    gate.hidden = !active;
+    document.body.classList.remove('auth-gate-pending', 'auth-gate-active');
+    if (active) document.body.classList.add('auth-gate-active');
+  }
+
   function showGate(message) {
-    gate.hidden = false;
+    setGate(true);
     gate.innerHTML = `
       <section class="account-card">
         <h1>Apni Kheti</h1>
@@ -21,7 +31,7 @@
   }
 
   function escapeHTML(value) {
-    return String(value).replace(/[&<>"']/g, (char) => ({
+    return String(value).replace(/[&<>"']/g, char => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     })[char]);
   }
@@ -30,6 +40,7 @@
     const response = await fetch(url, {
       ...options,
       credentials: 'same-origin',
+      cache: 'no-store',
       headers: {
         'Content-Type': 'application/json',
         ...(options.headers || {})
@@ -62,6 +73,7 @@
 
   function renderGateForm(errorMessage = '') {
     const registering = mode === 'register';
+    setGate(true);
     gate.innerHTML = `
       <section class="account-card">
         <h1>${registering ? 'Create a farm account' : 'Sign in to your farm'}</h1>
@@ -110,6 +122,51 @@
     return result.data;
   }
 
+  function mergeRecords(remote, local, keyFor) {
+    const merged = remote.map(record => ({ ...record }));
+    const indices = new Map(merged.map((record, index) => [keyFor(record), index]));
+    for (const record of local) {
+      const key = keyFor(record);
+      if (!indices.has(key)) {
+        indices.set(key, merged.length);
+        merged.push({ ...record });
+      } else if (JSON.stringify(merged[indices.get(key)]) !== JSON.stringify(record)) {
+        throw new Error('A record ID was used for different records on two devices. Reload to keep the shared data safe.');
+      }
+    }
+    return merged;
+  }
+
+  function mergeData(remote, local) {
+    return {
+      workers: mergeRecords(remote.workers, local.workers, worker => worker.id.toLocaleLowerCase()),
+      events: mergeRecords(remote.events, local.events, event => event.id),
+      entries: mergeRecords(remote.entries, local.entries, entry => entry.id)
+    };
+  }
+
+  async function putData(data, expectedRevision) {
+    return request('/api/data', {
+      method: 'PUT',
+      headers: { 'If-Match': String(expectedRevision) },
+      body: JSON.stringify(data)
+    });
+  }
+
+  async function saveWithRecovery(snapshot) {
+    try {
+      return await putData(snapshot, revision);
+    } catch (error) {
+      if (error.status !== 409) throw error;
+      const latest = await request('/api/data');
+      const merged = mergeData(latest.data, db);
+      const result = await putData(merged, latest.revision);
+      db = merged;
+      renderAll();
+      return result;
+    }
+  }
+
   async function openFarm(farmAccount) {
     account = farmAccount;
     let data = await loadFarm();
@@ -132,53 +189,103 @@
     window.saveDB = function saveDB() {
       if (saveBlocked) return;
       renderAll();
-      saveQueue = saveQueue.then(async () => {
-        const result = await request('/api/data', {
-          method: 'PUT',
-          headers: { 'If-Match': String(revision) },
-          body: JSON.stringify(db)
-        });
+      const version = ++saveVersion;
+      const snapshot = JSON.parse(JSON.stringify(db));
+      saveQueue = saveQueue.then(() => saveWithRecovery(snapshot)).then(result => {
         revision = result.revision;
-      }).catch((error) => {
+        savedVersion = Math.max(savedVersion, version);
+        setSyncStatus('Synced');
+      }).catch(error => {
         if (error.status === 401) {
           saveBlocked = true;
           alert('Your session expired. Sign in again to continue.');
           location.reload();
           return;
         }
-        if (error.status === 409) {
-          saveBlocked = true;
-          alert('These farm records changed on another device. Your saved data is safe. Reload this page before making more changes.');
-          location.reload();
-          return;
-        }
-        if (typeof toast === 'function') toast(`Could not save farm data: ${error.message}`);
-        console.error('Could not save farm data:', error);
+        setSyncStatus('Sync failed');
+        if (typeof toast === 'function') toast(`Could not sync farm data: ${error.message}`);
+        console.error('Could not sync farm data:', error);
       });
+      setSyncStatus('Syncing…');
     };
-    gate.hidden = true;
-    document.body.classList.remove('auth-gate-active');
+    window.replaceSharedData = async function replaceSharedData(dataToReplace) {
+      await saveQueue;
+      if (saveVersion !== savedVersion) {
+        throw new Error('Wait for pending changes to sync, then import the backup again.');
+      }
+      const result = await putData(dataToReplace, revision);
+      revision = result.revision;
+      saveVersion += 1;
+      savedVersion = saveVersion;
+      db = dataToReplace;
+      renderAll();
+    };
+
+    setGate(false);
+    document.body.classList.remove('auth-gate-pending');
     document.getElementById('crumb').textContent = account.farmName;
     const topActions = document.querySelector('.top-actions');
     const accountLabel = document.createElement('span');
     accountLabel.className = 'account-farm';
     accountLabel.textContent = account.farmName;
+    const status = document.createElement('span');
+    status.id = 'account-sync-status';
+    status.className = 'account-sync-status';
+    status.setAttribute('aria-live', 'polite');
+    status.textContent = 'Synced';
     const logoutButton = document.createElement('button');
     logoutButton.type = 'button';
     logoutButton.className = 'btn secondary small';
     logoutButton.textContent = 'Sign out';
     logoutButton.addEventListener('click', signOut);
     topActions.insertBefore(accountLabel, topActions.firstChild);
+    topActions.insertBefore(status, accountLabel.nextSibling);
     topActions.insertBefore(logoutButton, topActions.firstChild);
     renderAll();
+    if (syncInterval) clearInterval(syncInterval);
+    syncInterval = setInterval(syncRemote, 30_000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') syncRemote();
+    });
+  }
+
+  function setSyncStatus(message) {
+    const status = document.getElementById('account-sync-status');
+    if (status) {
+      status.textContent = localStorage.getItem('fieldnote_language') === 'mr'
+        ? translateString(message) : message;
+    }
+  }
+
+  async function syncRemote() {
+    if (syncInProgress || saveBlocked || document.visibilityState === 'hidden'
+      || saveVersion !== savedVersion || !account) return;
+    syncInProgress = true;
+    try {
+      const latest = await request('/api/data');
+      if (latest.revision > revision && saveVersion === savedVersion) {
+        db = latest.data;
+        revision = latest.revision;
+        renderAll();
+        if (typeof toast === 'function') toast('Farm data updated from another device.');
+      }
+      setSyncStatus('Synced');
+    } catch (error) {
+      if (error.status === 401) {
+        saveBlocked = true;
+        alert('Your session expired. Sign in again to continue.');
+        location.reload();
+      } else {
+        setSyncStatus('Sync unavailable');
+        console.error('Could not check for farm updates:', error);
+      }
+    } finally {
+      syncInProgress = false;
+    }
   }
 
   async function persistSnapshot(data) {
-    const result = await request('/api/data', {
-      method: 'PUT',
-      headers: { 'If-Match': String(revision) },
-      body: JSON.stringify(data)
-    });
+    const result = await putData(data, revision);
     revision = result.revision;
   }
 
@@ -192,6 +299,11 @@
   }
 
   async function start() {
+    if (location.protocol === 'file:') {
+      gate.hidden = true;
+      document.body.classList.remove('auth-gate-pending', 'auth-gate-active');
+      return;
+    }
     try {
       const result = await request('/api/auth/me');
       await openFarm(result.account);
@@ -200,12 +312,17 @@
         renderGateForm();
         return;
       }
-      showGate(`Could not connect to the farm database. ${error.message}`);
+      if (error.status === 404) {
+        gate.hidden = true;
+        document.body.classList.remove('auth-gate-pending', 'auth-gate-active');
+        return;
+      }
+      showGate(`Could not connect to the shared farm database. ${error.message}`);
     }
   }
 
-  if (typeof window.saveDB !== 'function' || typeof window.renderAll !== 'function') {
-    showGate('The tracker could not start. Reload the page or contact your administrator.');
+  if (!gate || typeof window.saveDB !== 'function' || typeof window.renderAll !== 'function') {
+    console.error('Apni Kheti account startup could not find the app or account gate.');
     return;
   }
   start();

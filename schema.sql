@@ -1,0 +1,25 @@
+CREATE TABLE IF NOT EXISTS farms (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  password_salt TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  farm_id TEXT NOT NULL REFERENCES farms(id) ON DELETE CASCADE,
+  expires_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires_at);
+
+CREATE TABLE IF NOT EXISTS farm_state (
+  farm_id TEXT PRIMARY KEY REFERENCES farms(id) ON DELETE CASCADE,
+  revision INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS farm_data (
+  farm_id TEXT PRIMARY KEY REFERENCES farms(id) ON DELETE CASCADE,
+  data_json TEXT NOT NULL
+);

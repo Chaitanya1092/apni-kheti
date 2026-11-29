@@ -10,8 +10,25 @@
 @media(max-width:680px){.sidebar{position:static;width:auto;height:auto;padding:12px 16px;border-right:0;border-bottom:1px solid var(--line);display:block}.brand{margin:0}.brand-icon{width:32px;height:32px}.sidebar .nav-label,.side-bottom{display:none}.nav{display:flex;overflow:auto;margin-top:12px}.nav button{padding:8px 10px;white-space:nowrap;font-size:11px}.nav .ico{display:none}.main{margin:0;padding:20px 15px 40px}.topbar{margin-bottom:20px}.today{display:none}.heading{align-items:flex-start;gap:12px;flex-direction:column;margin:7px 0 19px}.heading h1{font-size:25px}.stats{gap:9px}.stat{padding:14px}.stat strong{font-size:21px}.event-cards{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.panel-head{padding:14px}.panel-body{padding:13px}.toolbar{width:100%}.toolbar .select,.toolbar .search{flex:1;min-width:135px}.capture-card{padding:17px}.heading .btn{align-self:stretch}.panel-head{gap:10px;flex-wrap:wrap}}
 
 .worker-picker{position:relative}.worker-select{width:100%;font-size:14px!important;padding:14px!important}.worker-options{position:absolute;top:calc(100% + 5px);left:0;right:0;max-height:240px;overflow:auto;background:var(--paper);border:1px solid var(--line);border-radius:9px;box-shadow:0 12px 28px #202b2120;z-index:5;padding:4px}.worker-options[hidden]{display:none}.worker-option{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;padding:10px;border:0;border-radius:6px;background:none;color:var(--ink);font:500 13px 'DM Sans';text-align:left;cursor:pointer}.worker-option:hover,.worker-option.active{background:var(--green2);color:var(--green)}.worker-option-id{color:var(--muted);font-size:11px}.worker-option-empty{padding:10px;color:var(--muted);font-size:12px}
+</style>
+<style>
+body.auth-gate-pending .shell,body.auth-gate-active .shell{display:none}
+#account-gate{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:#f4f4ed;color:#202b21;font:14px 'DM Sans',sans-serif;z-index:20}
+#account-gate[hidden]{display:none}
+.account-card{width:min(430px,100%);padding:28px;background:#fffefa;border:1px solid #e8e9df;border-radius:16px;box-shadow:0 12px 40px #22311c12}
+.account-card h1{margin:0 0 7px;font:700 25px Manrope,sans-serif}
+.account-card p{margin:0 0 20px;color:#7b8478;font-size:13px;line-height:1.55}
+.account-card form{display:grid;gap:12px}
+.account-card label{display:grid;gap:6px;color:#626c60;font-size:12px;font-weight:700}
+.account-card input{width:100%;padding:12px}
+.account-card .btn{width:100%;margin-top:5px}
+.account-error{min-height:18px;color:#a33e32;font-size:12px}
+.account-switch{margin-top:17px!important;text-align:center}
+.account-switch button{border:0;background:none;color:#315f3c;font:700 12px 'DM Sans';cursor:pointer}
+.account-farm{font-size:12px!important;font-weight:700;color:#315f3c!important}
+.account-sync-status{font-size:11px;color:#7b8478}
 </style></head>
-<body><div class="shell">
+<body class="auth-gate-pending"><div id="account-gate" aria-live="polite"><section class="account-card"><h1>Apni Kheti</h1><p>Connecting to the shared farm database…</p></section></div><div class="shell">
 <aside class="sidebar"><div class="brand"><div class="brand-icon">✳</div><div>Apni Kheti<small>farm picking tracker</small></div></div><div class="nav-label">Workspace</div><nav class="nav"><button class="active" data-page="overview"><span class="ico">⌂</span>Overview</button><button data-page="entries"><span class="ico">＋</span>Record picking</button><button data-page="events"><span class="ico">▧</span>Work events</button><button data-page="labourers"><span class="ico">♙</span>Labourers</button><button data-page="reports"><span class="ico">▤</span>Date-wise records</button></nav><div class="side-bottom">Your farm, one clear record at a time.<br>Data is saved in this browser.</div></aside>
 <main class="main"><div class="topbar"><div class="crumb">Apni Kheti <span style="padding:0 7px">/</span><b id="crumb">Overview</b></div><div class="top-actions"><select class="select" id="languagePicker" aria-label="Language" style="min-width:118px;padding:8px 10px"><option value="en">English</option><option value="mr">मराठी</option></select><span class="today" id="todayLabel"></span><div class="avatar">A</div></div></div>
 <section class="page active" id="page-overview"><div class="heading"><div><div class="eyebrow">Farm dashboard</div><h1>Good day. Here's the harvest.</h1><p>A clear view of today's picking and wages.</p></div><button class="btn" onclick="navigate('entries')">＋ &nbsp;Record picking</button></div><div class="stats"><div class="stat"><div class="stat-top">Kilos picked today <span class="stat-icon">◉</span></div><strong id="statKg">0 kg</strong><small>Across all work events</small></div><div class="stat"><div class="stat-top">Today's wages <span class="stat-icon">₹</span></div><strong id="statWages">₹0</strong><small>Calculated using event rates</small></div><div class="stat"><div class="stat-top">Active events <span class="stat-icon">▧</span></div><strong id="statEvents">0</strong><small>Work events set up</small></div><div class="stat"><div class="stat-top">Labourers <span class="stat-icon">♙</span></div><strong id="statWorkers">0</strong><small>In your labour list</small></div></div><div class="panel"><div class="panel-head"><div><div class="panel-title">Today's picking</div><div class="panel-sub" id="overviewDate"></div></div><button class="btn secondary small" onclick="navigate('reports')">All records →</button></div><div id="todayTable"></div></div><div class="panel"><div class="panel-head"><div><div class="panel-title">Your work events</div><div class="panel-sub">Each event has one fixed rate per kilo</div></div><button class="btn light small" onclick="openModal('eventModal')">＋ New event</button></div><div class="panel-body"><div id="overviewEvents" class="event-cards"></div></div></div></section>
@@ -52,10 +69,16 @@ Object.assign(mrText, {
   'Export JSON': 'JSON निर्यात करा',
   'Import JSON': 'JSON आयात करा',
   'Importing a backup replaces all records in this browser. Continue?': 'बॅकअप आयात केल्याने या ब्राउझरमधील सर्व नोंदी बदलल्या जातील. पुढे जायचे?',
+  'Importing a backup replaces all records for this farm on every device. Continue?': 'बॅकअप आयात केल्याने या शेताच्या सर्व उपकरणांवरील नोंदी बदलल्या जातील. पुढे जायचे?',
+  'Synced': 'समक्रमित',
+  'Syncing…': 'समक्रमित होत आहे…',
+  'Sync failed': 'समक्रमण अयशस्वी',
+  'Sync unavailable': 'समक्रमण अनुपलब्ध',
+  'Farm data updated from another device.': 'दुसऱ्या उपकरणावरून शेताची माहिती अद्ययावत झाली.',
   'Backup file is too large (10 MB maximum).': 'बॅकअप फाइल खूप मोठी आहे (कमाल १० MB).',
   'This JSON file is not a valid Apni Kheti backup.': 'ही JSON फाइल Apni Kheti चा वैध बॅकअप नाही.',
   'Could not read the selected JSON file.': 'निवडलेली JSON फाइल वाचता आली नाही.',
-  'Could not save imported records in this browser.': 'आयात केलेल्या नोंदी या ब्राउझरमध्ये जतन करता आल्या नाहीत.',
+  'Could not save imported records.': 'आयात केलेल्या नोंदी जतन करता आल्या नाहीत.',
   'JSON backup downloaded.': 'JSON बॅकअप डाउनलोड झाला.',
   'JSON backup imported.': 'JSON बॅकअप आयात झाला.'
 });
@@ -130,19 +153,27 @@ async function importBackup(event) {
   }
   const data = validateBackupData(contents);
   if (!data) return toast('This JSON file is not a valid Apni Kheti backup.');
-  if (!confirm(translateString('Importing a backup replaces all records in this browser. Continue?'))) return;
+  const confirmation = typeof window.replaceSharedData === 'function'
+    ? 'Importing a backup replaces all records for this farm on every device. Continue?'
+    : 'Importing a backup replaces all records in this browser. Continue?';
+  if (!confirm(translateString(confirmation))) return;
 
   try {
-    localStorage.setItem(KEY, JSON.stringify(data));
-    db = data;
+    if (typeof window.replaceSharedData === 'function') {
+      await window.replaceSharedData(data);
+    } else {
+      localStorage.setItem(KEY, JSON.stringify(data));
+      db = data;
+    }
     renderAll();
     toast('JSON backup imported.');
   } catch (error) {
     console.error('Could not save imported records in this browser:', error);
-    toast('Could not save imported records in this browser.');
+    toast('Could not save imported records.');
   }
 }
 
 document.getElementById('jsonImportInput').addEventListener('change', importBackup);
 renderAll();
-</script></body></html>
+</script>
+<script defer src="auth-client.js"></script></body></html>
