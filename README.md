@@ -21,7 +21,7 @@ change to D1. A single farm's synced data is limited to 1.5 MB.
 
 1. Sign in to Cloudflare and create a **Pages** project from this GitHub
    repository. Choose **None** as the framework, leave the build command empty,
-   and set the output directory to `/`.
+   and set the output directory to `.`.
 2. In **Workers & Pages → D1 SQL Database**, create a database named
    `apni-kheti`.
 3. Open its SQL console and run the contents of [`schema.sql`](./schema.sql).
