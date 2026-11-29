@@ -121,7 +121,7 @@ async function passwordHash(password, salt) {
   const key = await crypto.subtle.importKey(
     'raw',
     new TextEncoder().encode(password),
-    'PBKDF2',
+    { name: 'PBKDF2' },
     false,
     ['deriveBits']
   );
