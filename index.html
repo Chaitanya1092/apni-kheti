@@ -22,7 +22,7 @@
 </div></div><div class="field"><label>Kilos picked</label><div class="kg-wrap"><input type="number" min="0.01" step="0.01" placeholder="0.00" required id="entryKg"><span class="kg-unit">kg</span></div></div><button class="btn" type="submit">Save picking entry</button></form></div><div class="capture-card"><h2>Recent entries</h2><p>Latest picking records across events.</p><div id="recentEntries"></div></div></div></section>
 <section class="page" id="page-events"><div class="heading"><div><div class="eyebrow">Harvest setup</div><h1>Work events</h1><p>Create one event for each crop, harvest, or work period.</p></div><button class="btn" onclick="openModal('eventModal')">＋ &nbsp;Create event</button></div><div class="notice">Set a <b>fixed rate per kilo</b> when you create an event. Every entry recorded under it uses that rate.</div><div id="eventsGrid" class="event-cards"></div></section>
 <section class="page" id="page-labourers"><div class="heading"><div><div class="eyebrow">People</div><h1>Labourers</h1><p>Add labourers here. Each labourer gets an ID automatically.</p></div><button class="btn" onclick="openModal('workerModal')">? &nbsp;Add labourer</button></div><div class="panel"><div class="panel-head"><div><div class="panel-title">Labour list</div><div class="panel-sub" id="workerCount"></div></div><input id="workerSearch" class="search" placeholder="Search name or ID?" oninput="renderWorkers()"></div><div id="workersTable"></div></div></section>
-<section class="page" id="page-reports"><div class="heading"><div><div class="eyebrow">Picking history</div><h1>Date-wise records</h1><p>See who picked how much, on which date and in which event.</p></div><button class="btn secondary" onclick="exportRecords()">↓ &nbsp;Export CSV</button></div><div class="panel"><div class="panel-head"><div class="toolbar"><input type="date" id="filterDate" class="select" onchange="renderReports()"><select id="filterEvent" class="select" onchange="renderReports()"><option value="">All work events</option></select><select id="filterWorker" class="select" onchange="renderReports()"><option value="">All labourers</option></select></div><div class="tabs"><button class="tab active" data-mode="entries" onclick="setReportMode('entries',this)">Entries</button><button class="tab" data-mode="daily" onclick="setReportMode('daily',this)">Daily totals</button></div></div><div id="reportSummary" class="panel-body" style="padding-bottom:0"></div><div id="reportsTable"></div></div></section>
+<section class="page" id="page-reports"><div class="heading"><div><div class="eyebrow">Picking history</div><h1>Date-wise records</h1><p>See who picked how much, on which date and in which event.</p></div><div class="toolbar"><button class="btn secondary" type="button" onclick="exportRecords()"><span aria-hidden="true">↓</span> <span>Export CSV</span></button><button class="btn secondary" type="button" onclick="exportBackup()"><span aria-hidden="true">↓</span> <span>Export JSON</span></button><button class="btn secondary" type="button" onclick="document.getElementById('jsonImportInput').click()"><span aria-hidden="true">↑</span> <span>Import JSON</span></button><input id="jsonImportInput" type="file" accept=".json,application/json" hidden></div></div><div class="panel"><div class="panel-head"><div class="toolbar"><input type="date" id="filterDate" class="select" onchange="renderReports()"><select id="filterEvent" class="select" onchange="renderReports()"><option value="">All work events</option></select><select id="filterWorker" class="select" onchange="renderReports()"><option value="">All labourers</option></select></div><div class="tabs"><button class="tab active" data-mode="entries" onclick="setReportMode('entries',this)">Entries</button><button class="tab" data-mode="daily" onclick="setReportMode('daily',this)">Daily totals</button></div></div><div id="reportSummary" class="panel-body" style="padding-bottom:0"></div><div id="reportsTable"></div></div></section>
 </main></div>
 <div class="modal-backdrop" id="eventModal"><div class="modal"><div class="modal-head"><h2>Create work event</h2><button class="close" onclick="closeModal('eventModal')">×</button></div><form id="eventForm"><div class="modal-content"><div class="form-grid"><div class="field full"><label>Event name</label><input name="name" placeholder="e.g. North Field — Morning Pick" required></div><div class="field"><label>Crop</label><input name="crop" placeholder="e.g. Tomato" required></div><div class="field"><label>Rate per kilo (₹)</label><input name="rate" type="number" min="0.01" step="0.01" placeholder="e.g. 5" required></div></div></div><div class="modal-foot"><button type="button" class="btn secondary" onclick="closeModal('eventModal')">Cancel</button><button type="submit" class="btn">Create event</button></div></form></div></div>
 <div class="modal-backdrop" id="workerModal"><div class="modal"><div class="modal-head"><h2>Add labourer</h2><button class="close" onclick="closeModal('workerModal')">×</button></div><form id="workerForm"><div class="modal-content"><div class="field"><label>Labourer name</label><input name="name" maxlength="120" placeholder="Enter full name" required></div><div class="field" style="margin-top:13px"><label>Labourer ID</label><input name="id" id="workerIdInput" maxlength="100" placeholder="Assigned automatically; you can edit" required></div><div class="field-help" style="margin-top:9px">A unique ID is assigned automatically. You can change it before saving.</div></div><div class="modal-foot"><button type="button" class="btn secondary" onclick="closeModal('workerModal')">Cancel</button><button type="submit" class="btn">Add labourer</button></div></form></div></div>
@@ -45,4 +45,104 @@ function exportRecords(){let rows=[['Date','Time','Labourer name','Labourer ID',
 function downloadCSV(rows,name){let csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download=name;a.click();URL.revokeObjectURL(a.href)}const mrText={'Workspace':'कामकाज','Overview':'आढावा','Record picking':'तोड नोंदवा','Work events':'कामाचे सत्र','Labourers':'मजूर','Date-wise records':'तारखेनुसार नोंदी','Your farm, one clear record at a time.':'तुमच्या शेतातील प्रत्येक नोंद, स्पष्ट आणि सोपी.','Data is saved in this browser.':'माहिती या ब्राउझरमध्ये जतन केली जाते.','farm picking tracker':'शेतमाल तोड नोंद प्रणाली','Farm dashboard':'शेताचा आढावा','Good day. Here\'s the harvest.':'नमस्कार! आजच्या तोडीचा आढावा.','A clear view of today\'s picking and wages.':'आजची तोड आणि मजुरी यांचा स्पष्ट हिशोब.','Record picking':'तोड नोंदवा','Kilos picked today':'आजची तोड (किलो)','Across all work events':'सर्व कामाच्या सत्रांमधून','Today\'s wages':'आजची मजुरी','Calculated using event rates':'सत्रातील दरानुसार गणना','Active events':'सक्रिय कामाची सत्रे','Work events set up':'तयार केलेली कामाची सत्रे','Labourers':'मजूर','In your labour list':'मजूर यादीतील संख्या','Today\'s picking':'आजची तोड','All records →':'सर्व नोंदी →','Your work events':'तुमची कामाची सत्रे','Each event has one fixed rate per kilo':'प्रत्येक सत्रासाठी प्रति किलो एक ठरलेला दर','＋ New event':'＋ नवीन सत्र','Quick entry':'जलद नोंद','Select a labourer, enter kilos, and save. Date and time are automatic.':'मजूर निवडा, किलो भरा आणि जतन करा. तारीख व वेळ आपोआप नोंदवली जाईल.','Automatic timekeeping.':'वेळेची स्वयंचलित नोंद.','Each entry is stamped with the current date and time when you save it. Add as many entries per day as needed.':'नोंद जतन करताच सध्याची तारीख आणि वेळ नोंदवली जाते. दिवसातून कितीही नोंदी करता येतात.','New picking entry':'तोडीची नवीन नोंद','Select the work event and labourer, then enter the kilos picked.':'कामाचे सत्र आणि मजूर निवडा, नंतर तोडलेले किलो भरा.','Work event':'कामाचे सत्र','Rate per kilo':'प्रति किलो दर','Choose an event':'सत्र निवडा','Labourer':'मजूर',"Search or choose a labourer?":"नाव किंवा ओळख क्रमांक शोधा…",'Kilos picked':'तोडलेले किलो','Save picking entry':'तोडीची नोंद जतन करा','Recent entries':'अलीकडील नोंदी','Latest picking records across events.':'सर्व सत्रांमधील अलीकडील तोडीच्या नोंदी.','Harvest setup':'हंगामाची मांडणी','Create one event for each crop, harvest, or work period.':'प्रत्येक पीक, कापणी किंवा कामाच्या कालावधीसाठी स्वतंत्र सत्र तयार करा.','＋ Create event':'＋ सत्र तयार करा','Set a':'ठरवा:','fixed rate per kilo':'प्रति किलो निश्चित दर','when you create an event. Every entry recorded under it uses that rate.':'सत्र तयार करताना. त्या सत्रातील प्रत्येक नोंदीसाठी हाच दर लागू होईल.','People':'मजूर','Add labourers here. Each labourer gets an ID automatically.':'येथे मजूर जोडा. प्रत्येक मजुराला ओळख क्रमांक मिळेल.','Labour list':'मजूर यादी','Search name or ID…':'नाव किंवा ओळख क्रमांक शोधा…','Picking history':'तोडीचा इतिहास','See who picked how much, on which date and in which event.':'कोणत्या मजुराने, कोणत्या दिवशी आणि कोणत्या सत्रात किती तोड केली ते पाहा.','↓  Export CSV':'↓  CSV निर्यात करा','Entries':'नोंदी','Daily totals':'दैनिक एकूण','All work events':'सर्व कामाची सत्रे','All labourers':'सर्व मजूर','Create work event':'कामाचे सत्र तयार करा','Event name':'सत्राचे नाव','e.g. North Field — Morning Pick':'उदा. उत्तर शेत — सकाळची तोड','Crop':'पीक','e.g. Tomato':'उदा. टोमॅटो','Rate per kilo (₹)':'प्रति किलो दर (₹)','e.g. 5':'उदा. ५','Add labourer':'मजूर जोडा','Enter full name':'पूर्ण नाव लिहा','Assigned automatically; you can edit':'आपोआप दिलेला; बदल करू शकता','A unique ID is assigned automatically. You can change it before saving.':'प्रत्येक मजुराला स्वतंत्र ओळख क्रमांक आपोआप दिला जातो. जतन करण्यापूर्वी तो बदलू शकता.','Cancel':'रद्द करा','Create event':'सत्र तयार करा','First, follow the included ':'प्रथम दिलेल्या ','Disconnect':'जोडणी काढा','Save connection':'जोडणी जतन करा','Name':'नाव','ID':'ओळख क्रमांक','Picking entries':'तोडीच्या नोंदी','Total kilos':'एकूण किलो','Date & time':'तारीख आणि वेळ','Work event':'कामाचे सत्र','Kilos':'किलो','Rate / kg':'दर / किलो','Wages':'मजुरी','Date':'तारीख','Entries':'नोंदी','No picking entries for this selection.':'या निवडीसाठी तोडीची नोंद नाही.','No work events yet. Create an event to start tracking picking.':'अजून कामाचे सत्र नाही. तोडीची नोंद सुरू करण्यासाठी सत्र तयार करा.','No labourers yet. Add a labourer to start recording picking.':'अजून मजूर नाहीत.','Paste the published Apps Script Web App URL':'प्रकाशित Apps Script Web App URL पेस्ट करा','No records for this selection.':'या निवडीसाठी नोंदी नाहीत.','Name':'नाव','Open the tracker to receive new names.':'नवीन नावे मिळवण्यासाठी प्रणाली उघडी ठेवा.','Daily totals':'दैनिक एकूण','kg picked':'किलो तोडले','entries':'नोंदी','wages':'मजुरी'
 };
 const langTextNodes=new WeakMap(),langAttrs=new WeakMap();function translateString(s){let t=s;const keys=Object.keys(mrText).sort((a,b)=>b.length-a.length);for(const k of keys)t=t.split(k).join(mrText[k]);return t}function applyLanguage(){const mr=(localStorage.getItem('fieldnote_language')||'en')==='mr';document.documentElement.lang=mr?'mr':'en';document.title=mr?'आपली शेती — शेतमाल तोड नोंद प्रणाली':'Apni Kheti — Farm Picking Tracker';const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);while(walker.nextNode()){const n=walker.currentNode;if(!langTextNodes.has(n))langTextNodes.set(n,n.nodeValue);const original=langTextNodes.get(n);n.nodeValue=mr?translateString(original):original}document.querySelectorAll('input[placeholder],select[aria-label]').forEach(el=>{if(!langAttrs.has(el)){langAttrs.set(el,{placeholder:el.getAttribute('placeholder'),aria:el.getAttribute('aria-label')})}const a=langAttrs.get(el);if(a.placeholder!==null)el.placeholder=mr?translateString(a.placeholder):a.placeholder;if(a.aria)el.setAttribute('aria-label',mr?translateString(a.aria):a.aria)})}function renderAll(){renderEvents();renderWorkers();renderOverview();renderRecent();renderReports();applyLanguage()}document.getElementById('filterDate').value=todayKey();document.getElementById('languagePicker').value=localStorage.getItem('fieldnote_language')||'en';document.getElementById('languagePicker').addEventListener('change',e=>{localStorage.setItem('fieldnote_language',e.target.value);renderAll()});renderAll();
+</script>
+<script>
+Object.assign(mrText, {
+  'Export CSV': 'CSV निर्यात करा',
+  'Export JSON': 'JSON निर्यात करा',
+  'Import JSON': 'JSON आयात करा',
+  'Importing a backup replaces all records in this browser. Continue?': 'बॅकअप आयात केल्याने या ब्राउझरमधील सर्व नोंदी बदलल्या जातील. पुढे जायचे?',
+  'Backup file is too large (10 MB maximum).': 'बॅकअप फाइल खूप मोठी आहे (कमाल १० MB).',
+  'This JSON file is not a valid Apni Kheti backup.': 'ही JSON फाइल Apni Kheti चा वैध बॅकअप नाही.',
+  'Could not read the selected JSON file.': 'निवडलेली JSON फाइल वाचता आली नाही.',
+  'Could not save imported records in this browser.': 'आयात केलेल्या नोंदी या ब्राउझरमध्ये जतन करता आल्या नाहीत.',
+  'JSON backup downloaded.': 'JSON बॅकअप डाउनलोड झाला.',
+  'JSON backup imported.': 'JSON बॅकअप आयात झाला.'
+});
+
+function exportBackup() {
+  const backup = {
+    format: 'apni-kheti-backup',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    data: { workers: db.workers, events: db.events, entries: db.entries }
+  };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `apni-kheti-backup-${todayKey()}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast('JSON backup downloaded.');
+}
+
+function validateBackupData(data) {
+  const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+  const isText = (value, maxLength) => typeof value === 'string' && value.trim().length > 0 && value.length <= maxLength;
+  const isPositiveNumber = value => typeof value === 'number' && Number.isFinite(value) && value > 0;
+  if (!isObject(data) || !Array.isArray(data.workers) || !Array.isArray(data.events) || !Array.isArray(data.entries)) return null;
+  if (!data.workers.every(worker => isObject(worker) && isText(worker.id, 100) && isText(worker.name, 120))) return null;
+  if (!data.events.every(event => isObject(event) && isText(event.id, 100) && isText(event.name, 120)
+    && isText(event.crop, 120) && isPositiveNumber(event.rate))) return null;
+  if (!data.entries.every(entry => isObject(entry) && isText(entry.id, 100) && isText(entry.eventId, 100)
+    && isText(entry.workerId, 100) && isPositiveNumber(entry.kg) && isPositiveNumber(entry.rate)
+    && isText(entry.at, 64) && Number.isFinite(Date.parse(entry.at)))) return null;
+  const uniqueIds = records => new Set(records.map(record => record.id.trim().toLocaleLowerCase())).size === records.length;
+  if (!uniqueIds(data.workers) || !uniqueIds(data.events) || !uniqueIds(data.entries)) return null;
+  return {
+    workers: data.workers.map(worker => ({ id: worker.id.trim(), name: worker.name.trim() })),
+    events: data.events.map(event => ({
+      id: event.id.trim(),
+      name: event.name.trim(),
+      crop: event.crop.trim(),
+      rate: event.rate,
+      created: typeof event.created === 'string' && Number.isFinite(Date.parse(event.created))
+        ? event.created : new Date(0).toISOString()
+    })),
+    entries: data.entries.map(entry => ({
+      id: entry.id.trim(),
+      eventId: entry.eventId.trim(),
+      workerId: entry.workerId.trim(),
+      kg: entry.kg,
+      at: entry.at,
+      rate: entry.rate
+    }))
+  };
+}
+
+async function importBackup(event) {
+  const input = event.currentTarget;
+  const file = input.files[0];
+  input.value = '';
+  if (!file) return;
+  if (file.size > 10 * 1024 * 1024) return toast('Backup file is too large (10 MB maximum).');
+
+  let contents;
+  try {
+    contents = JSON.parse(await file.text());
+  } catch (error) {
+    console.error('Could not read the selected JSON file:', error);
+    return toast('Could not read the selected JSON file.');
+  }
+  if (contents?.format === 'apni-kheti-backup') {
+    if (contents.version !== 1) return toast('This JSON file is not a valid Apni Kheti backup.');
+    contents = contents.data;
+  }
+  const data = validateBackupData(contents);
+  if (!data) return toast('This JSON file is not a valid Apni Kheti backup.');
+  if (!confirm(translateString('Importing a backup replaces all records in this browser. Continue?'))) return;
+
+  try {
+    localStorage.setItem(KEY, JSON.stringify(data));
+    db = data;
+    renderAll();
+    toast('JSON backup imported.');
+  } catch (error) {
+    console.error('Could not save imported records in this browser:', error);
+    toast('Could not save imported records in this browser.');
+  }
+}
+
+document.getElementById('jsonImportInput').addEventListener('change', importBackup);
+renderAll();
 </script></body></html>
