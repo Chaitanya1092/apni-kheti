@@ -336,6 +336,9 @@ export async function onRequest(context) {
   } catch (error) {
     if (error instanceof InputError) return fail(error.message, error.status);
     console.error('Apni Kheti API request failed:', error);
+    if (new URL(context.request.url).searchParams.get('debug') === '1') {
+      return json({ error: 'The shared farm service could not complete the request.', debug: `${error.name}: ${error.message}` }, 500);
+    }
     return fail('The shared farm service could not complete the request.', 500);
   }
 }
