@@ -1,0 +1,19 @@
+{
+  "name": "apni-kheti",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Farm picking and wage tracker with a shared SQLite backend",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.2.0",
+    "express": "^5.1.0"
+  },
+  "allowScripts": {
+    "better-sqlite3@12.11.1": true
+  }
+}
